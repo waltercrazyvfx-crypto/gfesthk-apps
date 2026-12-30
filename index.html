@@ -16,8 +16,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --accent: #10b981;
-            --accent-dim: rgba(16, 185, 129, 0.16);
+            --accent: #f43f5e;
+            --accent-dim: rgba(244, 63, 94, 0.16);
             --bg-main: #09090b;
             --surface-card: #121215;
         }
@@ -113,7 +113,7 @@
                 <section id="tab-home" class="space-y-5">
                     <!-- 動態電子會員卡（點擊卡面可 9:16 滿版預覽） -->
                     <div id="membership-card" onclick="openCardFullScreen()" class="cursor-pointer holo-sheen rounded-2xl p-5 shadow-2xl relative transition-all duration-500 card-skin-cyber group overflow-hidden border border-white/10">
-                        <div id="card-bg-media" class="absolute inset-0 bg-cover bg-[center_22%] pointer-events-none transition-all duration-500"></div>
+                        <div id="card-bg-media" class="absolute inset-0 bg-cover bg-top pointer-events-none transition-all duration-500"></div>
                         <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/20 pointer-events-none"></div>
 
                         <div class="relative z-10 flex items-start justify-between">
@@ -204,15 +204,12 @@
                         </button>
                     </div>
 
-                    <!-- 主題配色 -->
+                    <!-- 會員卡面（同時聯動全站主題配色） -->
                     <div>
-                        <h3 class="text-xs font-black text-zinc-300 uppercase tracking-wider mb-2.5">App 主題配色</h3>
-                        <div id="themes-grid" class="grid grid-cols-2 gap-2.5"></div>
-                    </div>
-
-                    <!-- 會員卡面 -->
-                    <div>
-                        <h3 class="text-xs font-black text-zinc-300 uppercase tracking-wider mb-2.5">專屬哥斯拉會員卡面 (支援 9:16)</h3>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-xs font-black text-zinc-300 uppercase tracking-wider">專屬哥斯拉卡面與主題 (支援 9:16)</h3>
+                            <span class="text-[10px] text-zinc-500">換卡自動變色</span>
+                        </div>
                         <div id="skins-grid" class="space-y-2.5"></div>
                     </div>
                 </section>
@@ -382,25 +379,17 @@
         const state = {
             member: { name: 'Alex Chan', id: 'GFET-8842', tier: 'VIP Collector' },
             points: 1250,
-            activeTheme: 'green',
             activeSkin: 'burning',
-            ownedThemes: ['green'],
             ownedSkins: ['burning', 'kiryu', 'vpet-battle', 'vpet-ghidorah', 'vpet-1954'],
             checkinsToday: 86,
             authMode: 'login',
             paymeImgData: '',
-            themes: [
-                { id: 'green', name: '怪獸綠', color: '#10b981', dim: 'rgba(16,185,129,0.16)', cost: 0 },
-                { id: 'red', name: '雷射紅', color: '#f43f5e', dim: 'rgba(244,63,94,0.16)', cost: 300 },
-                { id: 'blue', name: '深海藍', color: '#38bdf8', dim: 'rgba(56,189,248,0.16)', cost: 300 },
-                { id: 'gold', name: '機甲金', color: '#f59e0b', dim: 'rgba(245,158,11,0.16)', cost: 500 }
-            ],
             skins: [
-                { id: 'burning', name: '1995 紅蓮哥斯拉 · 水墨香港', css: 'card-skin-cyber', cost: 0, bgUrl: 'images/red-godzilla.png' },
-                { id: 'kiryu', name: '三式機龍 · 金屬機甲', css: 'card-skin-mecha', cost: 400, bgUrl: 'images/kiryu_card.png' },
-                { id: 'vpet-battle', name: '哥斯拉 vs 基多拉 · 暴龍機對戰', css: 'card-skin-kaiju', cost: 500, bgUrl: 'images/godzilla_ghidorah_vpet_battle_wallpaper.png' },
-                { id: 'vpet-ghidorah', name: '王者基多拉 · 黃金 LCD', css: 'card-skin-gold', cost: 600, bgUrl: 'images/king_ghidorah_vpet_lcd_card copy.png' },
-                { id: 'vpet-1954', name: '1954 元祖哥斯拉 · 經典 LCD', css: 'card-skin-mecha', cost: 600, bgUrl: 'images/shodaigoji_vpet_lcd_card copy.png' }
+                { id: 'burning', name: '1995 紅蓮哥斯拉 · 水墨香港', css: 'card-skin-cyber', cost: 0, bgUrl: 'images/red-godzilla.png', accent: '#f43f5e', dim: 'rgba(244,63,94,0.16)' },
+                { id: 'kiryu', name: '三式機龍 · 金屬機甲', css: 'card-skin-mecha', cost: 400, bgUrl: 'images/kiryu_card.png', accent: '#38bdf8', dim: 'rgba(56,189,248,0.16)' },
+                { id: 'vpet-battle', name: '哥斯拉 vs 基多拉 · 暴龍機對戰', css: 'card-skin-kaiju', cost: 500, bgUrl: 'images/godzilla_ghidorah_vpet_battle_wallpaper.png', accent: '#10b981', dim: 'rgba(16,185,129,0.16)' },
+                { id: 'vpet-ghidorah', name: '王者基多拉 · 黃金 LCD', css: 'card-skin-gold', cost: 600, bgUrl: 'images/king_ghidorah_vpet_lcd_card copy.png', accent: '#f59e0b', dim: 'rgba(245,158,11,0.16)' },
+                { id: 'vpet-1954', name: '1954 元祖哥斯拉 · 經典 LCD', css: 'card-skin-mecha', cost: 600, bgUrl: 'images/shodaigoji_vpet_lcd_card copy.png', accent: '#cbd5e1', dim: 'rgba(203,213,225,0.16)' }
             ],
             news: [
                 { title: 'G-Fest HK 限定哥斯拉搪膠優先預購', desc: 'VIP 會員可於本週五中午 12:00 優先入座登記。', time: '2 小時前' },
@@ -520,30 +509,10 @@
         }
         function closeQRModal() { document.getElementById('qr-modal').classList.add('hidden'); }
 
-        // ---- 主題與卡面商店 ----
+        // ---- 卡面商店（直接聯動全站主題色） ----
         function updatePointsUI() {
             document.getElementById('header-points').innerText = state.points.toLocaleString();
             document.getElementById('shop-points').innerText = state.points.toLocaleString();
-        }
-
-        function applyTheme(themeId) {
-            const t = state.themes.find(x => x.id === themeId);
-            if (!t) return;
-            state.activeTheme = themeId;
-            document.documentElement.style.setProperty('--accent', t.color);
-            document.documentElement.style.setProperty('--accent-dim', t.dim);
-            renderShop();
-            showToast(`已切換主題：${t.name}`);
-        }
-
-        function buyOrEquipTheme(id) {
-            if (state.ownedThemes.includes(id)) return applyTheme(id);
-            const t = state.themes.find(x => x.id === id);
-            if (state.points < t.cost) return showToast('G-Points 積分不足');
-            state.points -= t.cost;
-            state.ownedThemes.push(id);
-            updatePointsUI();
-            applyTheme(id);
         }
 
         function applySkin(skinId) {
@@ -555,6 +524,13 @@
             document.getElementById('card-skin-label').innerText = s.name;
             const cardBg = document.getElementById('card-bg-media');
             cardBg.style.backgroundImage = s.bgUrl ? `url('${s.bgUrl}')` : 'none';
+
+            // 直接套用該卡面專屬嘅主題配色
+            if (s.accent) {
+                document.documentElement.style.setProperty('--accent', s.accent);
+                document.documentElement.style.setProperty('--accent-dim', s.dim);
+            }
+
             syncActiveSkinToOverlays();
             renderShop();
         }
@@ -562,7 +538,7 @@
         function buyOrEquipSkin(id) {
             if (state.ownedSkins.includes(id)) {
                 applySkin(id);
-                showToast('已更換會員卡面！');
+                showToast('已更換卡面及主題配色！');
                 return;
             }
             const s = state.skins.find(x => x.id === id);
@@ -587,21 +563,6 @@
         }
 
         function renderShop() {
-            document.getElementById('themes-grid').innerHTML = state.themes.map(t => {
-                const owned = state.ownedThemes.includes(t.id);
-                const active = state.activeTheme === t.id;
-                return `
-                <button onclick="buyOrEquipTheme('${t.id}')" class="bg-surface-card border ${active ? 'border-accent' : 'border-zinc-800'} rounded-xl p-3 flex items-center justify-between text-left">
-                    <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full" style="background:${t.color}"></span>
-                        <div>
-                            <div class="text-xs font-bold">${t.name}</div>
-                            <div class="text-[9px] text-zinc-400">${owned ? (active ? '使用中' : '已擁有') : `${t.cost} 分`}</div>
-                        </div>
-                    </div>
-                </button>`;
-            }).join('');
-
             document.getElementById('skins-grid').innerHTML = state.skins.map(s => {
                 const owned = state.ownedSkins.includes(s.id);
                 const active = state.activeSkin === s.id;
@@ -611,8 +572,11 @@
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-12 h-16 shrink-0 rounded-lg ${s.css} bg-cover bg-center border border-white/15" ${thumbStyle}></div>
                         <div class="min-w-0">
-                            <div class="text-xs font-bold truncate">${s.name}</div>
-                            <div class="text-[10px] text-zinc-400">${owned ? '已解鎖 · 支援 9:16 滿版' : `${s.cost} G-Points`}</div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.accent}"></span>
+                                <div class="text-xs font-bold truncate">${s.name}</div>
+                            </div>
+                            <div class="text-[10px] text-zinc-400 mt-0.5">${owned ? '已解鎖 · 支援 9:16 滿版' : `${s.cost} G-Points`}</div>
                             <label class="inline-flex items-center gap-1 mt-1.5 text-[10px] text-accent cursor-pointer hover:underline">
                                 <i data-lucide="image-plus" class="w-3 h-3"></i> 套用本機圖預覽
                                 <input type="file" accept="image/*" class="hidden" onchange="uploadLocalSkinImage(event, '${s.id}')">
@@ -776,7 +740,6 @@
             generateQRCodes();
             renderNews();
             renderEvents('all');
-            renderShop();
             updatePointsUI();
             applySkin(state.activeSkin);
         };
