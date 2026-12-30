@@ -1,747 +1,851 @@
 <!DOCTYPE html>
-<html lang="zh-HK" class="dark">
+<html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G-Fest Hong Kong 會員平台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>G-Fest Hong Kong 會員 App</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- Leaflet Map -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Google Font: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
             --accent: #f43f5e;
             --accent-dim: rgba(244, 63, 94, 0.16);
-            --bg-main: #09090b;
+            --accent-glow: rgba(244, 63, 94, 0.35);
+            --surface-bg: #09090b;
             --surface-card: #121215;
         }
-        * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-        body { background-color: var(--bg-main); color: #f4f4f5; overflow-x: hidden; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #050507;
+            color: #fafafa;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+        .app-shell {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100vh;
+            background: var(--surface-bg);
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
         .text-accent { color: var(--accent); }
         .bg-accent { background-color: var(--accent); }
         .bg-accent-dim { background-color: var(--accent-dim); }
         .border-accent { border-color: var(--accent); }
-        .btn-accent { background-color: var(--accent); color: #050505; font-weight: 800; }
-        .btn-accent:hover { filter: brightness(1.1); }
-        .bg-surface-card { background-color: var(--surface-card); }
-
-        /* 會員卡預設漸層皮膚（當圖片未載入時顯示） */
-        .card-skin-kaiju { background: linear-gradient(135deg, #064e3b 0%, #09090b 65%, #022c22 100%); }
-        .card-skin-cyber { background: linear-gradient(135deg, #7f1d1d 0%, #18181b 55%, #450a0a 100%); }
-        .card-skin-mecha { background: linear-gradient(135deg, #334155 0%, #0f172a 55%, #1e293b 100%); }
-        .card-skin-gold  { background: linear-gradient(135deg, #78350f 0%, #09090b 60%, #451a03 100%); }
-
-        /* 閃卡反光質感 */
-        .holo-sheen::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.12) 50%, transparent 75%);
-            background-size: 200% 200%;
-            pointer-events: none;
-            z-index: 2;
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 14px var(--accent-glow);
         }
-        /* 地圖深色風格微調 */
-        .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%); }
-        .leaflet-container { background: #111; }
+        .bg-surface-card { background: var(--surface-card); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Fallback gradients for each Godzilla card */
+        .skin-burning { background-image: linear-gradient(135deg, #450a0a 0%, #991b1b 45%, #09090b 100%); }
+        .skin-kiryu { background-image: linear-gradient(135deg, #0c4a6e 0%, #1e293b 50%, #09090b 100%); }
+        .skin-vpet-battle { background-image: linear-gradient(135deg, #14532d 0%, #365314 50%, #09090b 100%); }
+        .skin-ghidorah { background-image: linear-gradient(135deg, #713f12 0%, #422006 50%, #09090b 100%); }
+        .skin-1954 { background-image: linear-gradient(135deg, #3f3f46 0%, #18181b 55%, #09090b 100%); }
     </style>
 </head>
-<body class="min-h-screen flex justify-center bg-black">
-    <!-- 手機比例置中容器 -->
-    <div class="w-full max-w-md min-h-screen bg-[#09090b] relative flex flex-col border-x border-zinc-900 shadow-2xl">
+<body>
+    <div class="app-shell">
+        <!-- Toast Message Box (Replaces alert) -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-[90vw] px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs font-semibold shadow-2xl"></div>
 
-        <!-- ================= 1. 登入 / 註冊畫面 ================= -->
-        <div id="auth-screen" class="fixed inset-0 z-50 bg-[#09090b] flex items-center justify-center p-5">
-            <div class="w-full max-w-sm bg-surface-card border border-zinc-800 rounded-3xl p-6 shadow-2xl">
-                <div class="text-center mb-6">
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-accent-dim border border-accent/40 text-accent mb-3">
-                        <i data-lucide="flame" class="w-8 h-8"></i>
-                    </div>
-                    <h1 class="text-2xl font-black tracking-tight text-white">G-FEST <span class="text-accent">HK</span></h1>
-                    <p class="text-xs text-zinc-400 mt-1">香港特攝．怪獸．潮流玩具會員平台</p>
+        <!-- Login Screen -->
+        <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#050507] p-5">
+            <div class="w-full max-w-[380px] bg-surface-card border border-zinc-800 rounded-3xl p-6 text-center space-y-5 shadow-2xl">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-accent-dim border border-accent flex items-center justify-center">
+                    <i data-lucide="flame" class="w-8 h-8 text-accent"></i>
                 </div>
-
-                <!-- 切換登入/註冊 -->
-                <div class="grid grid-cols-2 bg-zinc-900 p-1 rounded-xl mb-5">
-                    <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-zinc-800 text-white transition">會員登入</button>
-                    <button id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-zinc-400 transition">新會員註冊</button>
+                <div>
+                    <span class="inline-block text-[10px] font-black tracking-[0.2em] uppercase text-accent bg-accent-dim px-2.5 py-1 rounded-full">G-FEST HONG KONG</span>
+                    <h1 class="text-2xl font-black mt-3 tracking-tight">哥斯拉怪獸祭會員卡</h1>
+                    <p class="text-xs text-zinc-400 mt-1.5">收集限定 9:16 動態卡面 · 活動報名 · 合作商戶優惠</p>
                 </div>
-
-                <div class="space-y-3">
-                    <div id="auth-name-wrap" class="hidden">
-                        <label class="text-[11px] text-zinc-400 mb-1 block">會員姓名 / 暱稱</label>
-                        <input id="auth-name-input" type="text" placeholder="例如：Alex Chan" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-accent">
-                    </div>
-                    <div>
-                        <label class="text-[11px] text-zinc-400 mb-1 block">電郵地址 / 手機號碼</label>
-                        <input id="auth-email-input" type="text" value="alex.chan@gfest.hk" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-accent">
-                    </div>
-                    <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full btn-accent py-3 rounded-xl text-sm shadow-lg mt-2 transition">
-                        立即登入會員卡
-                    </button>
+                <div class="space-y-3 text-left">
+                    <input id="login-name" type="text" value="Godzilla Fan HK" placeholder="會員暱稱" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-accent">
+                    <button onclick="enterApp()" class="w-full btn-accent font-bold text-sm py-3 rounded-xl transition active:scale-95">立即登入會員卡</button>
                 </div>
-                <p class="text-[10px] text-zinc-500 text-center mt-4">提示：直接按「立即登入會員卡」即可進入原型試玩</p>
+                <p class="text-[10px] text-zinc-500">管理員後台 PIN 碼：1234</p>
             </div>
         </div>
 
-        <!-- ================= 2. 會員端主介面 ================= -->
-        <div id="member-app" class="flex-1 flex flex-col pb-20 hidden">
-            <!-- 頂部 Header -->
-            <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-900 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-accent animate-pulse"></span>
-                    <span class="font-black tracking-wide text-sm">G-FEST <span class="text-accent">HK</span></span>
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center font-black text-white text-sm shadow">G</div>
+                <div>
+                    <div class="text-xs font-black tracking-wide leading-none">G-FEST HK</div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5">怪獸會員俱樂部</div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <div class="bg-zinc-900 border border-zinc-800 px-3 py-1 rounded-full flex items-center gap-1.5">
-                        <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span id="header-points" class="text-xs font-black text-white">1,250</span>
-                    </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="px-2.5 py-1 rounded-full bg-accent-dim border border-accent/30 text-[11px] font-bold text-accent flex items-center gap-1">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span id="header-points">850</span>
                 </div>
-            </header>
+                <button onclick="openAdminPrompt()" class="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white" title="管理員後台">
+                    <i data-lucide="shield" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
 
-            <!-- 頁面內容區 -->
-            <main class="flex-1 p-4 space-y-5">
+        <!-- Main Scrollable Content -->
+        <main class="flex-1 overflow-y-auto pb-24 px-4 pt-4 space-y-5">
+            <!-- TAB 1: HOME (Ad Banner + Membership Card + Card Skin Shop) -->
+            <section id="tab-home" class="space-y-5">
+                <!-- Ad Banner Carousel -->
+                <div class="relative rounded-2xl overflow-hidden border border-zinc-800">
+                    <div id="ad-banner-track" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"></div>
+                    <div id="ad-banner-dots" class="flex justify-center gap-1.5 py-1.5 bg-black/50 backdrop-blur-sm"></div>
+                </div>
 
-                <!-- >>>>> 分頁 1: 首頁 / 會員卡 <<<<< -->
-                <section id="tab-home" class="space-y-5">
-                    <!-- 動態電子會員卡（點擊卡面可 9:16 滿版預覽） -->
-                    <div id="membership-card" onclick="openCardFullScreen()" class="cursor-pointer holo-sheen rounded-2xl p-5 shadow-2xl relative transition-all duration-500 card-skin-cyber group overflow-hidden border border-white/10">
-                        <div id="card-bg-media" class="absolute inset-0 bg-cover bg-top pointer-events-none transition-all duration-500"></div>
-                        <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/20 pointer-events-none"></div>
-
-                        <div class="relative z-10 flex items-start justify-between">
+                <!-- Membership Card (bg-top aligned!) -->
+                <div id="member-card" onclick="openFullscreenCard()" class="relative h-52 rounded-2xl overflow-hidden border border-white/15 shadow-2xl cursor-pointer group">
+                    <div id="card-bg-media" class="absolute inset-0 bg-cover bg-top transition-transform duration-500 group-hover:scale-105 skin-burning"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20"></div>
+                    <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
                             <div>
-                                <p class="text-[10px] tracking-[0.2em] text-white/75 font-bold uppercase">G-Fest Hong Kong</p>
-                                <h2 id="card-name" class="text-xl font-black text-white mt-1 drop-shadow">Alex Chan</h2>
-                                <p id="card-id" class="text-xs font-mono text-white/85 mt-0.5 drop-shadow">ID: GFET-8842</p>
+                                <span id="card-skin-badge" class="inline-block text-[9px] font-black tracking-wider uppercase px-2 py-0.5 rounded bg-black/60 border border-white/20 text-white">1995 紅蓮哥斯拉 · 水墨香港</span>
+                                <h2 id="card-member-name" class="text-lg font-black text-white mt-1.5 drop-shadow">Godzilla Fan HK</h2>
+                                <p class="text-[10px] text-zinc-300 font-mono">ID: GF-2026-0888</p>
                             </div>
-                            <div class="flex flex-col items-end gap-1.5">
-                                <span id="card-tier" class="text-[10px] font-bold bg-black/45 border border-white/30 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">VIP Collector</span>
-                                <span class="text-[9px] text-white/85 flex items-center gap-1 bg-black/40 px-2 py-0.5 rounded-full backdrop-blur-sm"><i data-lucide="maximize-2" class="w-2.5 h-2.5"></i> 點擊 9:16 滿版</span>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 mt-6 flex items-end justify-between">
-                            <div>
-                                <p class="text-[10px] text-white/75 drop-shadow">目前卡面</p>
-                                <p id="card-skin-label" class="text-xs font-bold text-white drop-shadow">1995 紅蓮哥斯拉 · 水墨香港</p>
-                            </div>
-                            <button onclick="event.stopPropagation(); openQRModal()" class="bg-white p-1.5 rounded-xl shadow-lg hover:scale-105 transition" title="放大 QR Code">
-                                <div id="mini-qrcode" class="w-12 h-12 flex items-center justify-center"></div>
+                            <button onclick="event.stopPropagation(); openQRModal()" class="p-2.5 rounded-xl bg-black/60 border border-white/20 text-white backdrop-blur-md active:scale-95">
+                                <i data-lucide="qr-code" class="w-5 h-5"></i>
                             </button>
                         </div>
-                    </div>
-
-                    <!-- 快速動作列 -->
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <button onclick="openQRModal()" class="bg-surface-card border border-zinc-800 rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-accent transition">
-                            <i data-lucide="qr-code" class="w-5 h-5 text-accent"></i>
-                            <span class="text-[11px] font-bold">簽到 QR</span>
-                        </button>
-                        <button onclick="openPayMeModal('活動門票 / 會場限定品')" class="bg-surface-card border border-zinc-800 rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-rose-500 transition">
-                            <i data-lucide="credit-card" class="w-5 h-5 text-rose-400"></i>
-                            <span class="text-[11px] font-bold">PayMe 付款</span>
-                        </button>
-                        <button onclick="switchTab('shop')" class="bg-surface-card border border-zinc-800 rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-amber-400 transition">
-                            <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i>
-                            <span class="text-[11px] font-bold">更換卡面</span>
-                        </button>
-                    </div>
-
-                    <!-- 最新情報 / 公告 -->
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-sm font-black flex items-center gap-1.5"><i data-lucide="megaphone" class="w-4 h-4 text-accent"></i> 第一手情報</h3>
-                            <span class="text-[10px] text-zinc-500">會員優先通知</span>
+                        <div class="flex items-end justify-between">
+                            <div>
+                                <div class="text-[9px] uppercase tracking-widest text-zinc-400">可用積分 G-POINTS</div>
+                                <div class="text-xl font-black text-accent"><span id="card-points">850</span> <span class="text-[10px] text-zinc-300 font-semibold">PTS</span></div>
+                            </div>
+                            <span class="text-[10px] text-zinc-200 bg-black/60 px-2.5 py-1 rounded-full border border-white/15 flex items-center gap-1">
+                                <i data-lucide="maximize-2" class="w-3 h-3"></i> 9:16 滿版
+                            </span>
                         </div>
-                        <div id="news-list" class="space-y-2.5"></div>
                     </div>
-                </section>
+                </div>
 
-                <!-- >>>>> 分頁 2: 地圖與 GPS <<<<< -->
-                <section id="tab-map" class="hidden space-y-4">
+                <!-- Card Skin Shop (Moved to Home) -->
+                <div class="space-y-3">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h2 class="text-base font-black">合作玩具店與場地地圖</h2>
-                            <p class="text-[11px] text-zinc-400">標示全港特約玩具店及主展館</p>
-                        </div>
-                        <button onclick="locateUser()" class="bg-accent-dim text-accent border border-accent/40 text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
-                            <i data-lucide="locate" class="w-3.5 h-3.5"></i> 我附近
-                        </button>
-                    </div>
-                    <div id="hk-map" class="w-full h-64 rounded-2xl border border-zinc-800 overflow-hidden z-10"></div>
-                    <div id="locations-list" class="space-y-2.5"></div>
-                </section>
-
-                <!-- >>>>> 分頁 3: 活動 RSVP <<<<< -->
-                <section id="tab-events" class="hidden space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-base font-black">展會與社群活動</h2>
-                        <div class="flex gap-1 bg-zinc-900 p-1 rounded-lg">
-                            <button onclick="renderEvents('all')" class="text-[10px] font-bold px-2.5 py-1 rounded bg-zinc-800 text-white">全部</button>
-                            <button onclick="renderEvents('mine')" class="text-[10px] font-bold px-2.5 py-1 rounded text-zinc-400">已報名</button>
+                            <h3 class="text-sm font-black flex items-center gap-1.5">
+                                <i data-lucide="palette" class="w-4 h-4 text-accent"></i> 卡面商店（換卡自動轉色）
+                            </h3>
+                            <p class="text-[10px] text-zinc-400 mt-0.5">點擊套用本機圖，可即時預覽你的 5 張哥斯拉 PNG</p>
                         </div>
                     </div>
-                    <div id="events-list" class="space-y-3"></div>
-                </section>
+                    <div id="skins-grid" class="space-y-2.5"></div>
+                </div>
+            </section>
 
-                <!-- >>>>> 分頁 4: 商店 / 任務 / 換膚 <<<<< -->
-                <section id="tab-shop" class="hidden space-y-5">
-                    <div class="bg-surface-card border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
-                        <div>
-                            <p class="text-[11px] text-zinc-400">我的 G-Points 餘額</p>
-                            <p id="shop-points" class="text-2xl font-black text-accent">1,250</p>
-                        </div>
-                        <button onclick="openPayMeModal('合作商戶消費單據審核')" class="btn-accent text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> 提交單據賺分
-                        </button>
-                    </div>
+            <!-- TAB 2: EVENTS (Free RSVP vs Paid PayMe) -->
+            <section id="tab-events" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-black flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-accent"></i> 精選怪獸活動
+                    </h2>
+                    <span class="text-[10px] text-zinc-400">收費活動需 PayMe 付款</span>
+                </div>
+                <div id="events-list" class="space-y-3"></div>
+            </section>
 
-                    <!-- 會員卡面（同時聯動全站主題配色） -->
-                    <div>
-                        <div class="flex items-center justify-between mb-2.5">
-                            <h3 class="text-xs font-black text-zinc-300 uppercase tracking-wider">專屬哥斯拉卡面與主題 (支援 9:16)</h3>
-                            <span class="text-[10px] text-zinc-500">換卡自動變色</span>
-                        </div>
-                        <div id="skins-grid" class="space-y-2.5"></div>
-                    </div>
-                </section>
-
-                <!-- >>>>> 分頁 5: 個人檔案 / Admin 入口 <<<<< -->
-                <section id="tab-profile" class="hidden space-y-4">
-                    <div class="bg-surface-card border border-zinc-800 rounded-2xl p-5 flex items-center gap-4">
-                        <div class="w-14 h-14 rounded-full bg-accent-dim border-2 border-accent flex items-center justify-center text-xl font-black text-accent">A</div>
-                        <div>
-                            <h2 id="profile-name" class="text-lg font-black">Alex Chan</h2>
-                            <p id="profile-id" class="text-xs text-zinc-400 font-mono">GFET-8842 · VIP Collector</p>
-                        </div>
-                    </div>
-
-                    <div class="bg-surface-card border border-zinc-800 rounded-2xl divide-y divide-zinc-800">
-                        <button onclick="openAdminGate()" class="w-full p-4 flex items-center justify-between text-left hover:bg-zinc-900/60 transition rounded-t-2xl">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="shield-check" class="w-5 h-5 text-amber-400"></i>
-                                <div>
-                                    <p class="text-sm font-bold">切換至管理員後台 (/admin)</p>
-                                    <p class="text-[10px] text-zinc-400">掃碼核銷、審核 PayMe 單據、發布公告</p>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
-                        </button>
-                        <button onclick="logout()" class="w-full p-4 flex items-center justify-between text-left hover:bg-zinc-900/60 transition rounded-b-2xl text-rose-400">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="log-out" class="w-5 h-5"></i>
-                                <span class="text-sm font-bold">登出帳號</span>
-                            </div>
-                        </button>
-                    </div>
-                </section>
-            </main>
-
-            <!-- 底部固定導航欄 -->
-            <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-[#09090b]/95 backdrop-blur-md border-t border-zinc-800 px-2 py-2 grid grid-cols-5 z-30">
-                <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 py-1 text-accent">
-                    <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-[10px] font-bold">會員卡</span>
-                </button>
-                <button onclick="switchTab('map')" data-tab="map" class="nav-btn flex flex-col items-center gap-1 py-1 text-zinc-500">
-                    <i data-lucide="map-pin" class="w-5 h-5"></i><span class="text-[10px] font-bold">地圖</span>
-                </button>
-                <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center gap-1 py-1 text-zinc-500">
-                    <i data-lucide="calendar" class="w-5 h-5"></i><span class="text-[10px] font-bold">活動</span>
-                </button>
-                <button onclick="switchTab('shop')" data-tab="shop" class="nav-btn flex flex-col items-center gap-1 py-1 text-zinc-500">
-                    <i data-lucide="store" class="w-5 h-5"></i><span class="text-[10px] font-bold">商店</span>
-                </button>
-                <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 py-1 text-zinc-500">
-                    <i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] font-bold">我的</span>
-                </button>
-            </nav>
-        </div>
-
-        <!-- ================= 3. 管理員後台 (/admin) ================= -->
-        <div id="admin-app" class="hidden min-h-screen bg-[#09090b] p-4 space-y-4">
-            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <!-- TAB 3: PARTNERS (G-Fest的合作商戶 List with Address & WhatsApp) -->
+            <section id="tab-partners" class="hidden space-y-4">
                 <div>
-                    <span class="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold">/ADMIN 後台</span>
-                    <h2 class="text-lg font-black mt-1">G-Fest HK 控制中心</h2>
+                    <h2 class="text-base font-black flex items-center gap-2">
+                        <i data-lucide="store" class="w-4 h-4 text-accent"></i> G-Fest 合作商戶
+                    </h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">出示會員 QR Code 即可享專屬折扣或限量預訂資格</p>
                 </div>
-                <button onclick="closeAdmin()" class="bg-zinc-800 text-xs font-bold px-3 py-1.5 rounded-lg">返回會員端</button>
-            </div>
+                <div id="partners-list" class="space-y-3"></div>
+            </section>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div class="bg-surface-card border border-zinc-800 p-3 rounded-xl">
-                    <p class="text-[10px] text-zinc-400">今日已簽到</p>
-                    <p id="admin-checkins" class="text-2xl font-black text-accent">86</p>
+            <!-- TAB 4: MAP (Hong Kong Kaiju Hotspots) -->
+            <section id="tab-map" class="hidden space-y-4">
+                <div>
+                    <h2 class="text-base font-black flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-accent"></i> 香港哥斯拉熱點
+                    </h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">主展館及各區合作玩具店打卡位置</p>
                 </div>
-                <div class="bg-surface-card border border-zinc-800 p-3 rounded-xl">
-                    <p class="text-[10px] text-zinc-400">待審核單據</p>
-                    <p id="admin-pending-count" class="text-2xl font-black text-amber-400">1</p>
-                </div>
-            </div>
-
-            <!-- 模擬掃碼核銷 -->
-            <div class="bg-surface-card border border-zinc-800 p-4 rounded-2xl space-y-2">
-                <h3 class="text-xs font-black">活動現場 QR 核銷 (模擬)</h3>
-                <div class="flex gap-2">
-                    <input id="admin-scan-input" type="text" value="GFET-8842" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs">
-                    <button onclick="adminCheckinMember()" class="btn-accent text-xs px-4 py-2 rounded-xl">確認簽到</button>
-                </div>
-            </div>
-
-            <!-- 單據 / PayMe 審核佇列 -->
-            <div class="bg-surface-card border border-zinc-800 p-4 rounded-2xl space-y-2.5">
-                <h3 class="text-xs font-black">PayMe / 單據審核佇列</h3>
-                <div id="admin-receipts-list" class="space-y-2"></div>
-            </div>
-
-            <!-- 發布新公告 -->
-            <div class="bg-surface-card border border-zinc-800 p-4 rounded-2xl space-y-2">
-                <h3 class="text-xs font-black">推送會員端公告</h3>
-                <input id="admin-news-title" type="text" placeholder="例如：限時 9 折優惠券已發放！" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs">
-                <button onclick="adminPostNews()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold py-2.5 rounded-xl">立即發布到首頁</button>
-            </div>
-        </div>
-
-        <!-- ================= 4. 全螢幕 9:16 卡面預覽 Modal ================= -->
-        <div id="card-fullscreen-modal" onclick="closeCardFullScreen()" class="hidden fixed inset-0 z-50 bg-black flex items-center justify-center p-3">
-            <div onclick="event.stopPropagation()" class="relative w-full max-w-[380px] aspect-[9/16] rounded-3xl overflow-hidden shadow-2xl border border-white/20 flex flex-col justify-between p-5">
-                <div id="fs-card-bg" class="absolute inset-0 bg-cover bg-center"></div>
-                <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 pointer-events-none"></div>
-
-                <div class="relative z-10 flex items-center justify-between">
-                    <span id="fs-card-title" class="text-xs font-black bg-black/50 backdrop-blur px-3 py-1 rounded-full border border-white/20"></span>
-                    <button onclick="closeCardFullScreen()" class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-                </div>
-
-                <div class="relative z-10 flex items-end justify-between">
-                    <div>
-                        <p id="fs-member-name" class="text-lg font-black text-white">Alex Chan</p>
-                        <p id="fs-member-id" class="text-xs font-mono text-white/80">ID: GFET-8842</p>
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+                    <div class="h-44 rounded-xl bg-gradient-to-br from-zinc-800 via-zinc-900 to-black border border-zinc-700/60 relative overflow-hidden flex items-center justify-center">
+                        <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(var(--accent) 1px, transparent 1px); background-size: 18px 18px;"></div>
+                        <div class="text-center z-10 space-y-1">
+                            <i data-lucide="compass" class="w-8 h-8 text-accent mx-auto"></i>
+                            <div class="text-xs font-bold">香港怪獸地圖雷達</div>
+                            <div class="text-[10px] text-zinc-400">共 4 個主要展區及商戶點位</div>
+                        </div>
                     </div>
-                    <button onclick="closeCardFullScreen(); openQRModal()" class="btn-accent text-xs px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-xl">
-                        <i data-lucide="qr-code" class="w-4 h-4"></i> 展開 QR 簽到
+                    <div id="map-spots-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- TAB 5: PROFILE (我的) -->
+            <section id="tab-profile" class="hidden space-y-4">
+                <div class="bg-surface-card border border-zinc-800 rounded-2xl p-5 flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-accent-dim border border-accent flex items-center justify-center shrink-0">
+                        <i data-lucide="user" class="w-7 h-7 text-accent"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div id="profile-member-name" class="text-base font-black truncate">Godzilla Fan HK</div>
+                        <div class="text-[11px] text-zinc-400 font-mono mt-0.5">ID: GF-2026-0888</div>
+                        <div class="flex items-center gap-3 mt-2 text-[11px]">
+                            <span class="text-accent font-bold"><span id="profile-points">850</span> PTS</span>
+                            <span class="text-zinc-500">·</span>
+                            <span class="text-zinc-300">已收集 <span id="profile-skins-count">5</span> 張卡面</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Event Registrations -->
+                <div class="bg-surface-card border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-xs font-black flex items-center gap-1.5">
+                        <i data-lucide="ticket" class="w-4 h-4 text-accent"></i> 我的活動報名紀錄
+                    </h3>
+                    <div id="profile-my-events" class="space-y-2"></div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="space-y-2">
+                    <button onclick="openQRModal()" class="w-full bg-surface-card border border-zinc-800 hover:border-accent rounded-xl p-3.5 flex items-center justify-between text-xs font-bold">
+                        <span class="flex items-center gap-2"><i data-lucide="qr-code" class="w-4 h-4 text-accent"></i> 顯示我的會員 QR Code</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                    </button>
+                    <button onclick="openFullscreenCard()" class="w-full bg-surface-card border border-zinc-800 hover:border-accent rounded-xl p-3.5 flex items-center justify-between text-xs font-bold">
+                        <span class="flex items-center gap-2"><i data-lucide="maximize-2" class="w-4 h-4 text-accent"></i> 預覽 9:16 滿版會員卡</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                    </button>
+                    <button onclick="logoutApp()" class="w-full bg-zinc-900 border border-zinc-800 hover:border-rose-500/50 rounded-xl p-3.5 flex items-center justify-between text-xs font-bold text-rose-400">
+                        <span class="flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i> 登出 / 切換帳號</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-[#09090b]/95 backdrop-blur-md border-t border-zinc-800/80 px-1 py-2 flex items-center justify-around">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-accent">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold">首頁</span>
+            </button>
+            <button onclick="switchTab('events')" id="nav-events" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold">活動</span>
+            </button>
+            <button onclick="switchTab('partners')" id="nav-partners" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="store" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold">商戶</span>
+            </button>
+            <button onclick="switchTab('map')" id="nav-map" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold">地圖</span>
+            </button>
+            <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold">我的</span>
+            </button>
+        </nav>
+
+        <!-- 9:16 Fullscreen Card Modal -->
+        <div id="fullscreen-card-modal" class="fixed inset-0 z-50 hidden bg-black flex items-center justify-center p-4" onclick="closeFullscreenCard()">
+            <div class="relative w-full max-w-[360px] aspect-[9/16] rounded-3xl overflow-hidden border border-white/20 shadow-2xl" onclick="event.stopPropagation()">
+                <div id="fs-card-bg" class="absolute inset-0 bg-cover bg-center skin-burning"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/50"></div>
+                <button onclick="closeFullscreenCard()" class="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/60 text-white border border-white/20">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="absolute top-4 left-4 right-14">
+                    <span id="fs-card-title" class="text-xs font-black px-2.5 py-1 rounded-full bg-black/60 border border-white/20"></span>
+                </div>
+                <div class="absolute bottom-6 left-5 right-5 flex items-end justify-between">
+                    <div>
+                        <div class="text-xs text-zinc-300">G-FEST HK 2026</div>
+                        <div id="fs-member-name" class="text-xl font-black text-white">Godzilla Fan HK</div>
+                    </div>
+                    <button onclick="closeFullscreenCard(); openQRModal()" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i> 掃碼核銷
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- ================= 5. QR Code 彈窗（9:16 卡面暗暗墊底） ================= -->
-        <div id="qr-modal" onclick="closeQRModal()" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4">
-            <div onclick="event.stopPropagation()" class="relative w-full max-w-[360px] aspect-[9/16] rounded-3xl overflow-hidden border border-white/20 flex flex-col items-center justify-center p-6 text-center">
-                <div id="qr-bg-art" class="absolute inset-0 bg-cover bg-center"></div>
-                <div class="absolute inset-0 bg-black/75 backdrop-blur-[2px]"></div>
-
-                <div class="relative z-10 flex flex-col items-center">
-                    <p class="text-[10px] tracking-[0.25em] text-accent font-black uppercase mb-1">Event Check-In</p>
-                    <h3 id="qr-member-name" class="text-xl font-black text-white mb-5">Alex Chan</h3>
-                    <div class="bg-white p-4 rounded-2xl shadow-2xl">
-                        <div id="full-qrcode" class="w-48 h-48 flex items-center justify-center"></div>
+        <!-- QR Code Modal (Darkened 9:16 Card Backdrop) -->
+        <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeQRModal()">
+            <div class="relative w-full max-w-[340px] aspect-[9/16] rounded-3xl overflow-hidden border border-white/20 flex flex-col items-center justify-center p-6 text-center" onclick="event.stopPropagation()">
+                <div id="qr-card-bg" class="absolute inset-0 bg-cover bg-center skin-burning opacity-40"></div>
+                <div class="absolute inset-0 bg-black/60"></div>
+                <button onclick="closeQRModal()" class="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/60 text-white border border-white/20">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div class="relative z-10 space-y-4">
+                    <div class="text-xs font-black tracking-widest uppercase text-accent">MEMBER QR CODE</div>
+                    <div class="p-3 bg-white rounded-2xl inline-block shadow-2xl">
+                        <div id="qrcode-box"></div>
                     </div>
-                    <p id="qr-member-id" class="text-xs font-mono text-zinc-300 mt-4">ID: GFET-8842</p>
-                    <button onclick="closeQRModal()" class="mt-6 bg-white/15 border border-white/20 text-white text-xs font-bold px-6 py-2.5 rounded-full">關閉視窗</button>
+                    <div>
+                        <div id="qr-member-name" class="text-base font-black text-white">Godzilla Fan HK</div>
+                        <div class="text-xs text-zinc-300 font-mono mt-0.5">ID: GF-2026-0888</div>
+                    </div>
+                    <p class="text-[11px] text-zinc-300">於合作商戶或活動現場出示此碼核銷優惠</p>
                 </div>
             </div>
         </div>
 
-        <!-- ================= 6. PayMe 付款與上傳證明 Modal ================= -->
-        <div id="payme-modal" onclick="closePayMeModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div onclick="event.stopPropagation()" class="w-full max-w-sm bg-surface-card border border-zinc-800 rounded-3xl p-5 space-y-4">
+        <!-- PayMe Payment Modal (Only for Paid Events) -->
+        <div id="payme-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePaymeModal()">
+            <div class="w-full max-w-[360px] bg-surface-card border border-zinc-800 rounded-3xl p-5 space-y-4" onclick="event.stopPropagation()">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-500"></span> PayMe 付款 / 上傳證明</h3>
-                    <button onclick="closePayMeModal()" class="text-zinc-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    <h3 class="text-sm font-black text-rose-400 flex items-center gap-1.5">
+                        <i data-lucide="wallet" class="w-4 h-4"></i> PayMe 活動付款
+                    </h3>
+                    <button onclick="closePaymeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
-                <div class="bg-zinc-900 rounded-xl p-3 text-xs space-y-1">
-                    <p class="text-zinc-400">項目：<span id="payme-purpose" class="text-white font-bold">活動門票</span></p>
-                    <p class="text-zinc-400">PayMe 號碼：<span class="text-rose-400 font-mono font-bold">+852 9123 4567</span></p>
+                <div class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-1">
+                    <div id="payme-event-title" class="text-xs font-bold text-white"></div>
+                    <div class="text-lg font-black text-rose-400" id="payme-event-fee"></div>
                 </div>
-                <input id="payme-ref" type="text" placeholder="輸入交易參考編號 (可選)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs">
-                <label class="block border-2 border-dashed border-zinc-700 rounded-xl p-4 text-center cursor-pointer hover:border-accent">
-                    <span class="text-xs text-zinc-400 block">點擊上傳付款截圖預覽</span>
-                    <input type="file" accept="image/*" class="hidden" onchange="previewPayMeImage(event)">
-                    <img id="payme-preview" class="hidden mt-3 mx-auto max-h-36 rounded-lg border border-zinc-700">
+                <p class="text-[11px] text-zinc-400 leading-relaxed">請以 PayMe 轉賬至 <span class="text-white font-bold">G-Fest HK Official</span>，並於下方上傳付款截圖作審核用途。</p>
+                <label class="block w-full border-2 border-dashed border-zinc-700 hover:border-accent rounded-xl p-4 text-center cursor-pointer">
+                    <i data-lucide="upload-cloud" class="w-6 h-6 text-zinc-400 mx-auto mb-1"></i>
+                    <div id="payme-file-label" class="text-xs text-zinc-300 font-semibold">點擊上傳 PayMe 付款截圖</div>
+                    <input type="file" accept="image/*" class="hidden" onchange="handlePaymeFile(event)">
                 </label>
-                <button onclick="submitPayMeProof()" class="w-full btn-accent py-2.5 rounded-xl text-sm">提交後台審核</button>
+                <button onclick="submitPaymeRegistration()" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-3 rounded-xl">提交報名及截圖（等待審核）</button>
             </div>
         </div>
 
-        <!-- Toast 提示訊息 -->
-        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] bg-zinc-900 border border-accent/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300"></div>
+        <!-- Admin Panel Modal -->
+        <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAdminModal()">
+            <div class="w-full max-w-[390px] max-h-[85vh] overflow-y-auto bg-surface-card border border-zinc-800 rounded-3xl p-5 space-y-5" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-black text-accent flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i> G-Fest 管理員後台
+                    </h3>
+                    <button onclick="closeAdminModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+
+                <!-- Add Ad Banner Form -->
+                <div class="space-y-2.5 p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <div class="text-xs font-bold text-white">新增首頁廣告 Banner</div>
+                    <select id="admin-ad-type" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                        <option value="活動廣告">活動廣告</option>
+                        <option value="商戶廣告">商戶廣告</option>
+                    </select>
+                    <input id="admin-ad-title" type="text" placeholder="廣告標題（例：夏季限定怪獸市集）" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                    <input id="admin-ad-sub" type="text" placeholder="副標題（例：早鳥報名減 $50）" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                    <button onclick="adminAddAd()" class="w-full btn-accent text-xs font-bold py-2.5 rounded-lg">發布廣告到首頁</button>
+                </div>
+
+                <!-- Pending PayMe Approvals -->
+                <div class="space-y-2">
+                    <div class="text-xs font-bold text-white">待審核 PayMe 報名</div>
+                    <div id="admin-pending-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
         const state = {
-            member: { name: 'Alex Chan', id: 'GFET-8842', tier: 'VIP Collector' },
-            points: 1250,
+            memberName: 'Godzilla Fan HK',
+            points: 850,
             activeSkin: 'burning',
-            ownedSkins: ['burning', 'kiryu', 'vpet-battle', 'vpet-ghidorah', 'vpet-1954'],
-            checkinsToday: 86,
-            authMode: 'login',
-            paymeImgData: '',
+            ownedSkins: ['burning', 'kiryu', 'vpet-battle', 'ghidorah', '1954'],
             skins: [
-                { id: 'burning', name: '1995 紅蓮哥斯拉 · 水墨香港', css: 'card-skin-cyber', cost: 0, bgUrl: 'images/red-godzilla.png', accent: '#f43f5e', dim: 'rgba(244,63,94,0.16)' },
-                { id: 'kiryu', name: '三式機龍 · 金屬機甲', css: 'card-skin-mecha', cost: 400, bgUrl: 'images/kiryu_card.png', accent: '#38bdf8', dim: 'rgba(56,189,248,0.16)' },
-                { id: 'vpet-battle', name: '哥斯拉 vs 基多拉 · 暴龍機對戰', css: 'card-skin-kaiju', cost: 500, bgUrl: 'images/godzilla_ghidorah_vpet_battle_wallpaper.png', accent: '#10b981', dim: 'rgba(16,185,129,0.16)' },
-                { id: 'vpet-ghidorah', name: '王者基多拉 · 黃金 LCD', css: 'card-skin-gold', cost: 600, bgUrl: 'images/king_ghidorah_vpet_lcd_card copy.png', accent: '#f59e0b', dim: 'rgba(245,158,11,0.16)' },
-                { id: 'vpet-1954', name: '1954 元祖哥斯拉 · 經典 LCD', css: 'card-skin-mecha', cost: 600, bgUrl: 'images/shodaigoji_vpet_lcd_card copy.png', accent: '#cbd5e1', dim: 'rgba(203,213,225,0.16)' }
+                {
+                    id: 'burning',
+                    name: '1995 紅蓮哥斯拉 · 水墨香港',
+                    bgUrl: 'images/red-godzilla.png',
+                    css: 'skin-burning',
+                    cost: 0,
+                    accent: '#f43f5e',
+                    accentDim: 'rgba(244, 63, 94, 0.16)',
+                    accentGlow: 'rgba(244, 63, 94, 0.35)'
+                },
+                {
+                    id: 'kiryu',
+                    name: '三式機龍 · 金屬機甲',
+                    bgUrl: 'images/kiryu_card.png',
+                    css: 'skin-kiryu',
+                    cost: 200,
+                    accent: '#38bdf8',
+                    accentDim: 'rgba(56, 189, 248, 0.16)',
+                    accentGlow: 'rgba(56, 189, 248, 0.35)'
+                },
+                {
+                    id: 'vpet-battle',
+                    name: '哥斯拉 vs 基多拉 · 暴龍機對戰',
+                    bgUrl: 'images/godzilla_ghidorah_vpet_battle_wallpaper.png',
+                    css: 'skin-vpet-battle',
+                    cost: 300,
+                    accent: '#10b981',
+                    accentDim: 'rgba(16, 185, 129, 0.16)',
+                    accentGlow: 'rgba(16, 185, 129, 0.35)'
+                },
+                {
+                    id: 'ghidorah',
+                    name: '王者基多拉 · 黃金 LCD',
+                    bgUrl: 'images/king_ghidorah_vpet_lcd_card copy.png',
+                    css: 'skin-ghidorah',
+                    cost: 300,
+                    accent: '#f59e0b',
+                    accentDim: 'rgba(245, 158, 11, 0.16)',
+                    accentGlow: 'rgba(245, 158, 11, 0.35)'
+                },
+                {
+                    id: '1954',
+                    name: '1954 元祖哥斯拉 · 經典 LCD',
+                    bgUrl: 'images/shodaigoji_vpet_lcd_card copy.png',
+                    css: 'skin-1954',
+                    cost: 150,
+                    accent: '#a1a1aa',
+                    accentDim: 'rgba(161, 161, 170, 0.18)',
+                    accentGlow: 'rgba(161, 161, 170, 0.35)'
+                }
             ],
-            news: [
-                { title: 'G-Fest HK 限定哥斯拉搪膠優先預購', desc: 'VIP 會員可於本週五中午 12:00 優先入座登記。', time: '2 小時前' },
-                { title: '旺角合作玩具店會員專享 9 折優惠', desc: '結帳時出示電子會員卡 QR Code 即可享折扣。', time: '1 日前' }
+            ads: [
+                { type: '活動廣告', badge: 'HOT', title: 'G-Fest HK 2026 九龍灣主展館', sub: '早鳥報名即送限定 9:16 動態卡面', grad: 'from-rose-900/90 via-zinc-900 to-black', targetTab: 'events' },
+                { type: '商戶廣告', badge: '9折', title: '旺角信和中心 · 怪獸魂玩具店', sub: '會員出示 QR Code 預訂 S.H.MonsterArts 減 $50', grad: 'from-sky-900/90 via-zinc-900 to-black', targetTab: 'partners' }
             ],
             events: [
-                { id: 1, title: 'G-Fest HK 主展會開幕夜', date: '2026-08-15 18:00', venue: '九龍灣國際展貿中心', joined: true },
-                { id: 2, title: '怪獸電影《1954 哥斯拉》放映會', date: '2026-09-02 20:00', venue: '尖沙咀海運戲院', joined: false },
-                { id: 3, title: '原型師交流及簽名會', date: '2026-09-18 14:30', venue: '旺角 T.O.P 商場', joined: false }
+                { id: 'ev1', title: '1954 元祖哥斯拉重映分享會', date: '2026-01-18 · 14:30', loc: '銅鑼灣電影館', fee: 0, status: 'none' },
+                { id: 'ev2', title: 'G-Fest 怪獸塗裝工作坊（含白模）', date: '2026-02-07 · 15:00', loc: '九龍灣國際展貿中心', fee: 280, status: 'none' },
+                { id: 'ev3', title: '三式機龍限定版發售派對', date: '2026-02-22 · 19:00', loc: '旺角 T.O.P 商場', fee: 120, status: 'none' }
             ],
-            locations: [
-                { name: 'G-Fest 主展館 (九龍灣)', type: '活動場地', lat: 22.3238, lng: 114.2039, addr: '九龍灣展貿徑 1 號' },
-                { name: '特攝基地 Toy Shop (旺角)', type: '合作玩具店', lat: 22.3183, lng: 114.1694, addr: '旺角彌敦道 582 號' },
-                { name: '怪獸工房 (銅鑼灣)', type: '合作玩具店', lat: 22.2804, lng: 114.1852, addr: '銅鑼灣軒尼詩道 500 號' },
-                { name: '懷舊膠王 (深水埗)', type: '合作玩具店', lat: 22.3308, lng: 114.1622, addr: '深水埗福榮街 120 號' }
+            partners: [
+                { name: '怪獸魂玩具店 (Monster Soul)', district: '旺角', address: '九龍旺角彌敦道582-592號信和中心 M23 室', whatsapp: '85291234567', perk: '正價商品 9 折 · 優先預訂' },
+                { name: '特攝模型屋 (Tokusatsu Lab)', district: '銅鑼灣', address: '香港銅鑼灣軒尼詩道505號電業城 12 樓 1205 室', whatsapp: '85292345678', perk: '會員免訂金留貨' },
+                { name: '深水埗懷舊膠品 (Retro Kaiju)', district: '深水埗', address: '九龍深水埗福榮街 112 號地下', whatsapp: '85293456789', perk: '中古軟膠滿 $500 減 $40' }
             ],
-            receipts: [
-                { id: 101, member: 'Alex Chan', ref: 'PM-88412', purpose: '特攝基地消費 $450', img: '', status: 'pending' }
-            ]
+            spots: [
+                { name: '九龍灣主展館', desc: '年度主會場 · 打卡送 100 G-Points' },
+                { name: '旺角信和中心', desc: '合作商戶集中地' },
+                { name: '銅鑼灣電業城', desc: '特攝模型及二手交換區' },
+                { name: '深水埗福榮街', desc: '懷舊哥斯拉軟膠尋寶區' }
+            ],
+            pendingPayments: [],
+            activePaymeEventId: null,
+            paymeScreenshotName: ''
         };
 
-        let mapInstance = null;
+        function safeCreateIcons() {
+            if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+                lucide.createIcons();
+            }
+        }
 
         function showToast(msg) {
             const el = document.getElementById('toast');
-            el.innerText = msg;
-            el.classList.remove('opacity-0', 'pointer-events-none');
-            setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2400);
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
         }
 
-        // ---- 登入與註冊 ----
-        function switchAuthTab(mode) {
-            state.authMode = mode;
-            const isReg = mode === 'register';
-            document.getElementById('auth-name-wrap').classList.toggle('hidden', !isReg);
-            document.getElementById('auth-submit-btn').innerText = isReg ? '立即註冊並領取 500 分' : '立即登入會員卡';
-            document.getElementById('auth-tab-login').className = `py-2 text-xs font-bold rounded-lg transition ${!isReg ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`;
-            document.getElementById('auth-tab-register').className = `py-2 text-xs font-bold rounded-lg transition ${isReg ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`;
+        function enterApp() {
+            const nameInput = document.getElementById('login-name').value.trim();
+            state.memberName = nameInput || 'Godzilla Fan HK';
+            document.getElementById('card-member-name').textContent = state.memberName;
+            document.getElementById('fs-member-name').textContent = state.memberName;
+            document.getElementById('qr-member-name').textContent = state.memberName;
+            document.getElementById('profile-member-name').textContent = state.memberName;
+            document.getElementById('login-screen').classList.add('hidden');
+            renderProfile();
+            showToast(`歡迎回來，${state.memberName}！`);
         }
 
-        function handleAuthSubmit() {
-            if (state.authMode === 'register') {
-                const name = document.getElementById('auth-name-input').value.trim() || '新怪獸迷';
-                state.member.name = name;
-                state.member.id = 'GFET-' + Math.floor(1000 + Math.random() * 9000);
-                state.points += 500;
-                showToast(`註冊成功！歡迎 ${name} (+500 G-Points)`);
-            } else {
-                showToast(`歡迎回來，${state.member.name}！`);
-            }
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('member-app').classList.remove('hidden');
-            syncMemberUI();
-            updatePointsUI();
-            generateQRCodes();
+        function logoutApp() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            switchTab('home');
         }
 
-        function logout() {
-            document.getElementById('member-app').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
-        }
-
-        function syncMemberUI() {
-            document.getElementById('card-name').innerText = state.member.name;
-            document.getElementById('card-id').innerText = `ID: ${state.member.id}`;
-            document.getElementById('profile-name').innerText = state.member.name;
-            document.getElementById('profile-id').innerText = `${state.member.id} · ${state.member.tier}`;
-            document.getElementById('fs-member-name').innerText = state.member.name;
-            document.getElementById('fs-member-id').innerText = `ID: ${state.member.id}`;
-            document.getElementById('qr-member-name').innerText = state.member.name;
-            document.getElementById('qr-member-id').innerText = `ID: ${state.member.id}`;
-        }
-
-        // ---- 導航切換 ----
         function switchTab(tab) {
-            ['home', 'map', 'events', 'shop', 'profile'].forEach(t => {
+            ['home', 'events', 'partners', 'map', 'profile'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.toggle('text-accent', t === tab);
+                btn.classList.toggle('text-zinc-400', t !== tab);
             });
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.className = `nav-btn flex flex-col items-center gap-1 py-1 ${btn.dataset.tab === tab ? 'text-accent' : 'text-zinc-500'}`;
-            });
-            if (tab === 'map') setTimeout(initMap, 120);
-        }
-
-        // ---- QR Code 與卡面預覽 ----
-        function generateQRCodes() {
-            ['mini-qrcode', 'full-qrcode'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                el.innerHTML = '';
-                const size = id === 'mini-qrcode' ? 44 : 184;
-                new QRCode(el, { text: `GFEST:${state.member.id}`, width: size, height: size });
-            });
-        }
-
-        function syncActiveSkinToOverlays() {
-            const s = state.skins.find(x => x.id === state.activeSkin);
-            if (!s) return;
-            const fsBg = document.getElementById('fs-card-bg');
-            const qrBg = document.getElementById('qr-bg-art');
-            const bgVal = s.bgUrl ? `url('${s.bgUrl}')` : '';
-            fsBg.style.backgroundImage = bgVal;
-            fsBg.className = `absolute inset-0 bg-cover bg-center ${s.css}`;
-            qrBg.style.backgroundImage = bgVal;
-            qrBg.className = `absolute inset-0 bg-cover bg-center ${s.css}`;
-            document.getElementById('fs-card-title').innerText = s.name;
-        }
-
-        function openCardFullScreen() {
-            syncActiveSkinToOverlays();
-            document.getElementById('card-fullscreen-modal').classList.remove('hidden');
-        }
-        function closeCardFullScreen() { document.getElementById('card-fullscreen-modal').classList.add('hidden'); }
-        function openQRModal() {
-            syncActiveSkinToOverlays();
-            document.getElementById('qr-modal').classList.remove('hidden');
-        }
-        function closeQRModal() { document.getElementById('qr-modal').classList.add('hidden'); }
-
-        // ---- 卡面商店（直接聯動全站主題色） ----
-        function updatePointsUI() {
-            document.getElementById('header-points').innerText = state.points.toLocaleString();
-            document.getElementById('shop-points').innerText = state.points.toLocaleString();
+            if (tab === 'profile') renderProfile();
+            safeCreateIcons();
         }
 
         function applySkin(skinId) {
-            const s = state.skins.find(x => x.id === skinId);
-            if (!s) return;
+            const skin = state.skins.find(s => s.id === skinId);
+            if (!skin) return;
             state.activeSkin = skinId;
-            const card = document.getElementById('membership-card');
-            card.className = `cursor-pointer holo-sheen rounded-2xl p-5 shadow-2xl relative transition-all duration-500 ${s.css} group overflow-hidden border border-white/10`;
-            document.getElementById('card-skin-label').innerText = s.name;
-            const cardBg = document.getElementById('card-bg-media');
-            cardBg.style.backgroundImage = s.bgUrl ? `url('${s.bgUrl}')` : 'none';
 
-            // 直接套用該卡面專屬嘅主題配色
-            if (s.accent) {
-                document.documentElement.style.setProperty('--accent', s.accent);
-                document.documentElement.style.setProperty('--accent-dim', s.dim);
-            }
+            // Update App Theme Colors directly from Card Skin
+            document.documentElement.style.setProperty('--accent', skin.accent);
+            document.documentElement.style.setProperty('--accent-dim', skin.accentDim);
+            document.documentElement.style.setProperty('--accent-glow', skin.accentGlow);
 
-            syncActiveSkinToOverlays();
+            // Apply background image + fallback gradient
+            const targets = ['card-bg-media', 'fs-card-bg', 'qr-card-bg'];
+            targets.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.className = el.className.replace(/\bskin-\S+/g, '').trim() + ` ${skin.css}`;
+                if (skin.bgUrl) {
+                    el.style.backgroundImage = `url('${skin.bgUrl}'), linear-gradient(135deg, #18181b, #09090b)`;
+                } else {
+                    el.style.backgroundImage = '';
+                }
+            });
+
+            document.getElementById('card-skin-badge').textContent = skin.name;
+            document.getElementById('fs-card-title').textContent = skin.name;
             renderShop();
+            renderAdBanner();
         }
 
-        function buyOrEquipSkin(id) {
-            if (state.ownedSkins.includes(id)) {
-                applySkin(id);
-                showToast('已更換卡面及主題配色！');
-                return;
+        function buyOrEquipSkin(skinId) {
+            const skin = state.skins.find(s => s.id === skinId);
+            if (!skin) return;
+            if (!state.ownedSkins.includes(skinId)) {
+                if (state.points < skin.cost) {
+                    showToast('積分不足，未能兌換此卡面');
+                    return;
+                }
+                state.points -= skin.cost;
+                state.ownedSkins.push(skinId);
+                updatePointsUI();
             }
-            const s = state.skins.find(x => x.id === id);
-            if (state.points < s.cost) return showToast('G-Points 積分不足');
-            state.points -= s.cost;
-            state.ownedSkins.push(id);
-            updatePointsUI();
-            applySkin(id);
+            applySkin(skinId);
+            showToast(`已切換卡面：${skin.name}`);
         }
 
         function uploadLocalSkinImage(event, skinId) {
-            const file = event.target.files[0];
+            const file = event.target.files?.[0];
             if (!file) return;
-            const s = state.skins.find(x => x.id === skinId);
             const reader = new FileReader();
             reader.onload = (e) => {
-                s.bgUrl = e.target.result;
-                applySkin(skinId);
-                showToast(`已套用「${s.name}」實圖預覽！`);
+                const skin = state.skins.find(s => s.id === skinId);
+                if (skin) {
+                    skin.bgUrl = e.target.result;
+                    applySkin(skinId);
+                    showToast(`已套用本機圖片至「${skin.name}」`);
+                }
             };
             reader.readAsDataURL(file);
+        }
+
+        function updatePointsUI() {
+            document.getElementById('header-points').textContent = state.points;
+            document.getElementById('card-points').textContent = state.points;
+            const pPoints = document.getElementById('profile-points');
+            if (pPoints) pPoints.textContent = state.points;
+        }
+
+        function renderAdBanner() {
+            const track = document.getElementById('ad-banner-track');
+            const dots = document.getElementById('ad-banner-dots');
+            if (!track || !dots) return;
+            track.innerHTML = state.ads.map(ad => `
+                <div onclick="switchTab('${ad.targetTab || 'events'}')" class="snap-start shrink-0 w-full p-4 bg-gradient-to-r ${ad.grad || 'from-zinc-900 to-black'} cursor-pointer">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-accent text-white">${ad.badge || 'AD'}</span>
+                        <span class="text-[10px] font-bold text-zinc-300">${ad.type}</span>
+                    </div>
+                    <div class="text-sm font-black text-white">${ad.title}</div>
+                    <div class="text-[11px] text-zinc-300 mt-0.5">${ad.sub}</div>
+                </div>
+            `).join('');
+            dots.innerHTML = state.ads.map(() => `<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>`).join('');
         }
 
         function renderShop() {
-            document.getElementById('skins-grid').innerHTML = state.skins.map(s => {
-                const owned = state.ownedSkins.includes(s.id);
-                const active = state.activeSkin === s.id;
-                const thumbStyle = s.bgUrl ? `style="background-image:url('${s.bgUrl}')"` : '';
+            const grid = document.getElementById('skins-grid');
+            if (!grid) return;
+            grid.innerHTML = state.skins.map(skin => {
+                const owned = state.ownedSkins.includes(skin.id);
+                const active = state.activeSkin === skin.id;
                 return `
-                <div class="bg-surface-card border ${active ? 'border-accent' : 'border-zinc-800'} rounded-xl p-3 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-12 h-16 shrink-0 rounded-lg ${s.css} bg-cover bg-center border border-white/15" ${thumbStyle}></div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.accent}"></span>
-                                <div class="text-xs font-bold truncate">${s.name}</div>
+                    <div class="p-3 rounded-2xl bg-surface-card border ${active ? 'border-accent' : 'border-zinc-800'} flex items-center gap-3">
+                        <div class="w-12 h-16 rounded-lg overflow-hidden shrink-0 bg-cover bg-top border border-white/10 ${skin.css}" style="${skin.bgUrl ? `background-image:url('${skin.bgUrl}')` : ''}"></div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-black text-white truncate">${skin.name}</div>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background:${skin.accent}"></span>
+                                <span class="text-[10px] text-zinc-400">${owned ? (active ? '使用中主題' : '已擁有') : `${skin.cost} PTS`}</span>
                             </div>
-                            <div class="text-[10px] text-zinc-400 mt-0.5">${owned ? '已解鎖 · 支援 9:16 滿版' : `${s.cost} G-Points`}</div>
-                            <label class="inline-flex items-center gap-1 mt-1.5 text-[10px] text-accent cursor-pointer hover:underline">
-                                <i data-lucide="image-plus" class="w-3 h-3"></i> 套用本機圖預覽
-                                <input type="file" accept="image/*" class="hidden" onchange="uploadLocalSkinImage(event, '${s.id}')">
-                            </label>
+                            <div class="flex items-center gap-2 mt-2">
+                                <button onclick="buyOrEquipSkin('${skin.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${active ? 'bg-accent text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'}">
+                                    ${active ? '目前套用' : (owned ? '套用卡面' : '兌換')}
+                                </button>
+                                <label class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-300 cursor-pointer hover:border-accent">
+                                    套用本機圖
+                                    <input type="file" accept="image/*" class="hidden" onchange="uploadLocalSkinImage(event, '${skin.id}')">
+                                </label>
+                            </div>
                         </div>
                     </div>
-                    <button onclick="buyOrEquipSkin('${s.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${active ? 'bg-accent-dim text-accent' : owned ? 'bg-zinc-800 text-white' : 'btn-accent'}">
-                        ${active ? '裝備中' : owned ? '裝備' : '兌換'}
-                    </button>
-                </div>`;
+                `;
             }).join('');
-            lucide.createIcons();
         }
 
-        // ---- 公告與活動 ----
-        function renderNews() {
-            document.getElementById('news-list').innerHTML = state.news.map(n => `
-                <div class="bg-surface-card border border-zinc-800 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold text-white">${n.title}</span>
-                        <span class="text-[9px] text-zinc-500">${n.time}</span>
+        function renderEvents() {
+            const list = document.getElementById('events-list');
+            if (!list) return;
+            list.innerHTML = state.events.map(ev => {
+                const isPaid = ev.fee > 0;
+                let btnHtml = '';
+                if (ev.status === 'confirmed') {
+                    btnHtml = `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">已報名</span>`;
+                } else if (ev.status === 'pending') {
+                    btnHtml = `<span class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-[11px] font-bold">PayMe 審核中</span>`;
+                } else if (isPaid) {
+                    btnHtml = `<button onclick="openPaymeModal('${ev.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">PayMe 報名 ($${ev.fee})</button>`;
+                } else {
+                    btnHtml = `<button onclick="registerFreeEvent('${ev.id}')" class="px-3 py-1.5 rounded-xl btn-accent text-[11px] font-bold">免費報名</button>`;
+                }
+                return `
+                    <div class="p-4 rounded-2xl bg-surface-card border border-zinc-800 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-black text-white">${ev.title}</div>
+                                <div class="text-[11px] text-zinc-400 mt-1">${ev.date} · ${ev.loc}</div>
+                            </div>
+                            <span class="shrink-0 text-[10px] font-black px-2 py-0.5 rounded ${isPaid ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+                                ${isPaid ? `$${ev.fee}` : '免費'}
+                            </span>
+                        </div>
+                        <div class="flex justify-end">${btnHtml}</div>
                     </div>
-                    <p class="text-[11px] text-zinc-400">${n.desc}</p>
+                `;
+            }).join('');
+        }
+
+        function registerFreeEvent(eventId) {
+            const ev = state.events.find(e => e.id === eventId);
+            if (!ev) return;
+            ev.status = 'confirmed';
+            renderEvents();
+            renderProfile();
+            showToast(`已成功報名：${ev.title}`);
+        }
+
+        function renderPartners() {
+            const list = document.getElementById('partners-list');
+            if (!list) return;
+            list.innerHTML = state.partners.map(p => `
+                <div class="p-4 rounded-2xl bg-surface-card border border-zinc-800 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-accent-dim text-accent">${p.district}</span>
+                            <div class="text-sm font-black text-white mt-1">${p.name}</div>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 flex items-start gap-1.5">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5"></i>
+                        <span>${p.address}</span>
+                    </div>
+                    <div class="text-[11px] text-emerald-400 font-semibold">${p.perk}</div>
+                    <a href="https://wa.me/${p.whatsapp}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp 聯絡商戶
+                    </a>
+                </div>
+            `).join('');
+            safeCreateIcons();
+        }
+
+        function renderMapSpots() {
+            const list = document.getElementById('map-spots-list');
+            if (!list) return;
+            list.innerHTML = state.spots.map(s => `
+                <div class="p-3 rounded-xl bg-black/40 border border-zinc-800 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-white">${s.name}</div>
+                        <div class="text-[10px] text-zinc-400">${s.desc}</div>
+                    </div>
+                    <button onclick="showToast('已定位至：${s.name}')" class="px-2.5 py-1 rounded-lg bg-accent-dim text-accent text-[10px] font-bold">打卡</button>
                 </div>
             `).join('');
         }
 
-        function renderEvents(filter) {
-            const list = filter === 'mine' ? state.events.filter(e => e.joined) : state.events;
-            document.getElementById('events-list').innerHTML = list.map(e => `
-                <div class="bg-surface-card border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-[10px] text-accent font-bold">${e.date}</p>
-                        <h4 class="text-sm font-black mt-0.5">${e.title}</h4>
-                        <p class="text-[11px] text-zinc-400 mt-0.5">${e.venue}</p>
-                    </div>
-                    <button onclick="toggleRSVP(${e.id})" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold ${e.joined ? 'bg-accent-dim text-accent border border-accent/30' : 'btn-accent'}">
-                        ${e.joined ? '已報名' : 'RSVP'}
-                    </button>
-                </div>
-            `).join('') || '<p class="text-xs text-zinc-500 text-center py-6">暫未報名任何活動</p>';
+        function openFullscreenCard() {
+            document.getElementById('fullscreen-card-modal').classList.remove('hidden');
+            safeCreateIcons();
         }
 
-        function toggleRSVP(id) {
-            const ev = state.events.find(x => x.id === id);
-            ev.joined = !ev.joined;
-            renderEvents('all');
-            showToast(ev.joined ? `已成功報名：${ev.title}` : `已取消報名`);
+        function closeFullscreenCard() {
+            document.getElementById('fullscreen-card-modal').classList.add('hidden');
         }
 
-        // ---- 地圖與 GPS ----
-        function initMap() {
-            if (!mapInstance) {
-                mapInstance = L.map('hk-map').setView([22.312, 114.18], 12);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(mapInstance);
-                state.locations.forEach(loc => {
-                    L.marker([loc.lat, loc.lng]).addTo(mapInstance).bindPopup(`<b>${loc.name}</b><br>${loc.addr}`);
-                });
+        function openQRModal() {
+            const modal = document.getElementById('qr-modal');
+            const box = document.getElementById('qrcode-box');
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, { text: `GFEST-HK|GF-2026-0888|${state.memberName}`, width: 156, height: 156 });
+            } else {
+                box.innerHTML = '<div class="w-36 h-36 flex items-center justify-center text-[10px] text-zinc-700 font-bold">GF-2026-0888</div>';
             }
-            mapInstance.invalidateSize();
-            renderLocationsList();
+            modal.classList.remove('hidden');
+            safeCreateIcons();
         }
 
-        function renderLocationsList() {
-            document.getElementById('locations-list').innerHTML = state.locations.map(loc => `
-                <div class="bg-surface-card border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
-                    <div>
-                        <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-accent">${loc.type}</span>
-                        <h4 class="text-xs font-bold mt-1">${loc.name}</h4>
-                        <p class="text-[10px] text-zinc-400">${loc.addr}</p>
+        function closeQRModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        function openPaymeModal(eventId) {
+            const ev = state.events.find(e => e.id === eventId);
+            if (!ev) return;
+            state.activePaymeEventId = eventId;
+            state.paymeScreenshotName = '';
+            document.getElementById('payme-event-title').textContent = ev.title;
+            document.getElementById('payme-event-fee').textContent = `HK$ ${ev.fee}`;
+            document.getElementById('payme-file-label').textContent = '點擊上傳 PayMe 付款截圖';
+            document.getElementById('payme-modal').classList.remove('hidden');
+            safeCreateIcons();
+        }
+
+        function closePaymeModal() {
+            document.getElementById('payme-modal').classList.add('hidden');
+        }
+
+        function handlePaymeFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            state.paymeScreenshotName = file.name;
+            document.getElementById('payme-file-label').textContent = `已選擇：${file.name}`;
+        }
+
+        function submitPaymeRegistration() {
+            if (!state.paymeScreenshotName) {
+                showToast('請先上傳 PayMe 付款截圖');
+                return;
+            }
+            const ev = state.events.find(e => e.id === state.activePaymeEventId);
+            if (!ev) return;
+            ev.status = 'pending';
+            state.pendingPayments.push({
+                eventId: ev.id,
+                eventTitle: ev.title,
+                member: state.memberName,
+                fee: ev.fee,
+                fileName: state.paymeScreenshotName
+            });
+            closePaymeModal();
+            renderEvents();
+            renderProfile();
+            showToast('已提交 PayMe 截圖，等待後台審核');
+        }
+
+        function openAdminPrompt() {
+            renderAdminPending();
+            document.getElementById('admin-modal').classList.remove('hidden');
+            safeCreateIcons();
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+        }
+
+        function adminAddAd() {
+            const type = document.getElementById('admin-ad-type').value;
+            const title = document.getElementById('admin-ad-title').value.trim();
+            const sub = document.getElementById('admin-ad-sub').value.trim();
+            if (!title) {
+                showToast('請輸入廣告標題');
+                return;
+            }
+            state.ads.unshift({
+                type,
+                badge: 'NEW',
+                title,
+                sub: sub || '立即查看詳情',
+                grad: type === '商戶廣告' ? 'from-sky-900/90 via-zinc-900 to-black' : 'from-rose-900/90 via-zinc-900 to-black',
+                targetTab: type === '商戶廣告' ? 'partners' : 'events'
+            });
+            document.getElementById('admin-ad-title').value = '';
+            document.getElementById('admin-ad-sub').value = '';
+            renderAdBanner();
+            showToast('廣告已發布到首頁！');
+        }
+
+        function renderAdminPending() {
+            const box = document.getElementById('admin-pending-list');
+            if (!box) return;
+            if (!state.pendingPayments.length) {
+                box.innerHTML = '<div class="text-[11px] text-zinc-500">暫無待審核 PayMe 報名</div>';
+                return;
+            }
+            box.innerHTML = state.pendingPayments.map((item, idx) => `
+                <div class="p-3 rounded-xl bg-black/40 border border-zinc-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-white truncate">${item.member} · ${item.eventTitle}</div>
+                        <div class="text-[10px] text-zinc-400">HK$${item.fee} · ${item.fileName}</div>
                     </div>
-                    <a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" class="bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold px-3 py-1.5 rounded-lg">導航</a>
+                    <button onclick="approvePayment(${idx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">核准</button>
                 </div>
             `).join('');
         }
 
-        function locateUser() {
-            showToast('已定位你目前位於香港中環附近');
-            if (mapInstance) mapInstance.setView([22.2819, 114.158], 13);
-        }
-
-        // ---- PayMe 付款 ----
-        function openPayMeModal(purpose) {
-            document.getElementById('payme-purpose').innerText = purpose;
-            document.getElementById('payme-modal').classList.remove('hidden');
-        }
-        function closePayMeModal() { document.getElementById('payme-modal').classList.add('hidden'); }
-        function previewPayMeImage(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                state.paymeImgData = e.target.result;
-                const img = document.getElementById('payme-preview');
-                img.src = e.target.result;
-                img.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-        }
-        function submitPayMeProof() {
-            const ref = document.getElementById('payme-ref').value.trim() || 'PM-' + Math.floor(10000 + Math.random() * 90000);
-            state.receipts.unshift({
-                id: Date.now(),
-                member: state.member.name,
-                ref,
-                purpose: document.getElementById('payme-purpose').innerText,
-                img: state.paymeImgData,
-                status: 'pending'
-            });
-            closePayMeModal();
-            showToast('已提交 PayMe 證明！可於 /admin 審核');
-        }
-
-        // ---- 管理員後台 ----
-        function openAdminGate() {
-            document.getElementById('member-app').classList.add('hidden');
-            document.getElementById('admin-app').classList.remove('hidden');
-            renderAdminReceipts();
-        }
-        function closeAdmin() {
-            document.getElementById('admin-app').classList.add('hidden');
-            document.getElementById('member-app').classList.remove('hidden');
-        }
-        function adminCheckinMember() {
-            state.checkinsToday++;
-            document.getElementById('admin-checkins').innerText = state.checkinsToday;
-            showToast(`已成功核銷會員：${document.getElementById('admin-scan-input').value}`);
-        }
-        function renderAdminReceipts() {
-            const pending = state.receipts.filter(r => r.status === 'pending');
-            document.getElementById('admin-pending-count').innerText = pending.length;
-            document.getElementById('admin-receipts-list').innerHTML = pending.map(r => `
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
-                    <div class="text-[11px]">
-                        <p class="font-bold text-white">${r.member} · <span class="text-rose-400 font-mono">${r.ref}</span></p>
-                        <p class="text-zinc-400">${r.purpose}</p>
+        function renderProfile() {
+            document.getElementById('profile-member-name').textContent = state.memberName;
+            document.getElementById('profile-points').textContent = state.points;
+            document.getElementById('profile-skins-count').textContent = state.ownedSkins.length;
+            const myEventsBox = document.getElementById('profile-my-events');
+            const joined = state.events.filter(e => e.status !== 'none');
+            if (!joined.length) {
+                myEventsBox.innerHTML = '<div class="text-[11px] text-zinc-500">暫未有活動報名紀錄，快啲去「活動」頁報名啦！</div>';
+                return;
+            }
+            myEventsBox.innerHTML = joined.map(ev => `
+                <div class="p-2.5 rounded-xl bg-black/40 border border-zinc-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold truncate">${ev.title}</div>
+                        <div class="text-[10px] text-zinc-400">${ev.date}</div>
                     </div>
-                    <button onclick="approveReceipt(${r.id})" class="btn-accent text-[10px] px-3 py-1.5 rounded-lg">批准 +200分</button>
+                    <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${ev.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'}">
+                        ${ev.status === 'confirmed' ? '已報名' : '審核中'}
+                    </span>
                 </div>
-            `).join('') || '<p class="text-[11px] text-zinc-500">暫無待審核單據</p>';
+            `).join('');
         }
-        function approveReceipt(id) {
-            const r = state.receipts.find(x => x.id === id);
-            if (r) r.status = 'approved';
-            state.points += 200;
-            updatePointsUI();
-            renderAdminReceipts();
-            showToast('已批准並發放 200 G-Points！');
-        }
-        function adminPostNews() {
-            const title = document.getElementById('admin-news-title').value.trim();
-            if (!title) return;
-            state.news.unshift({ title, desc: '由管理員後台即時推送的最新消息。', time: '剛剛' });
-            document.getElementById('admin-news-title').value = '';
-            renderNews();
-            showToast('已發布公告到會員首頁！');
+
+        function approvePayment(idx) {
+            const item = state.pendingPayments[idx];
+            if (!item) return;
+            const ev = state.events.find(e => e.id === item.eventId);
+            if (ev) ev.status = 'confirmed';
+            state.pendingPayments.splice(idx, 1);
+            renderAdminPending();
+            renderEvents();
+            showToast(`已核准 ${item.member} 的報名`);
         }
 
         window.onload = () => {
-            lucide.createIcons();
-            generateQRCodes();
-            renderNews();
-            renderEvents('all');
+            safeCreateIcons();
             updatePointsUI();
+            renderAdBanner();
             applySkin(state.activeSkin);
+            renderEvents();
+            renderPartners();
+            renderMapSpots();
+            renderProfile();
         };
     </script>
 </body>
